@@ -396,7 +396,7 @@ components:
         slow_pct: { type: number }
         cluster:
           type: string
-          enum: [baja, media, alta]
+          enum: [baja, media, alta, null]
           nullable: true
 
   responses:
@@ -431,3 +431,19 @@ components:
             $ref: "#/components/schemas/Error"
           example:
             error: { code: FORBIDDEN, message: No tienes permisos para esta acción }
+
+    Unprocessable:
+      description: Entrada inválida o zona no soportada por el modelo
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          examples:
+            zona:
+              value:
+                error:
+                  code: ZONE_NOT_SUPPORTED
+                  message: "La zona 2 no está soportada por el modelo"
+                  details: [{ field: origin_zone, value: 2 }]
+            esquema:
+              value:
+                error: { code: VALIDATION_ERROR, message: Datos inválidos }

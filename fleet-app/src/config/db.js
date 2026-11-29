@@ -20,6 +20,13 @@ export async function connectDb() {
 async function ensureIndexes(database) {
   // Un usuario por username (lo usaremos en el login)
   await database.collection("users").createIndex({ username: 1 }, { unique: true });
+  // Zonas de NYC (GeoJSON): id de TLC único + índice geoespacial
+  const zonas = database.collection("zonas");
+  await zonas.createIndex({ zone_id: 1 }, { unique: true });
+  await zonas.createIndex({ geometry: "2dsphere" });
+  
+  await database.collection("despachos").createIndex({ created_by: 1, created_at: -1 });
+  await database.collection("metricas_zona_hora").createIndex({ zone_id: 1, hour: 1 });
 }
 
 export function getClient() {

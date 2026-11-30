@@ -1,12 +1,20 @@
 import { env } from "./config/env.js";
 import { connectDb, closeDb } from "./config/db.js";
 import { createApp } from "./app.js";
+import { reanudar } from "./services/simulador.js";
 
 try {
   await connectDb();
 } catch (err) {
   console.error("No se pudo conectar a MongoDB:", err.message);
   process.exit(1);
+}
+
+// Continúa los viajes que se quedaron "en_ruta" si el servidor se reinició
+try {
+  await reanudar();
+} catch (err) {
+  console.warn("[simulador] no se pudieron reanudar los viajes en ruta:", err.message);
 }
 
 const app = createApp();

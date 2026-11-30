@@ -84,12 +84,61 @@ export function bindDespachoForm(onCreated) {
 }
 
 // ---------- Tabla de operaciones ----------
-export async function loadOps(role) {
+function accionBtn(texto, cls, onClick) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = `btn btn-sm ${cls}`;
+  b.textContent = texto;
+  b.addEventListener("click", onClick);
+  return b;
+}
+
+// Botones de cada fila según rol y estado.
+// handlers: onRoute(despacho) abre la ruta en el mapa · onChanged() recarga la tabla · onSessionExpired()
+function celdaAcciones(r, role, handlers, recargar) {
+  const cell = document.createElement("td");
+  cell.className = "row-actions";
+
+  const cambiar = (status, confirmar) => async (e) => {
+    if (confirmar && !window.confirm(confirmar)) return;
+    const btn = e.currentTarget;
+    btn.disabled = true;
+    try {
+      await api.cambiarEstado(r.id, status);
+      await recargar();
+    } catch (ex) {
+      if (ex.status === 401) return handlers.onSessionExpired?.();
+      $("ops-error").textContent = ex.message;
+      $("ops-error").hidden = false;
+      btn.disabled = false;
+    }
+  };
+
+  if (role === "despachador") {
+    if (r.status === "programado") {
+      cell.append(accionBtn("Iniciar", "", cambiar("en_ruta")));
+    }
+    if (r.status === "en_ruta") {
+      cell.append(accionBtn("Finalizar", "", cambiar("completado", "¿Finalizar ahora? La ruta quedará con los puntos registrados hasta este momento.")));
+    }
+    if (r.status === "programado" || r.status === "en_ruta") {
+      cell.append(accionBtn("Cancelar", "btn-ghost btn-danger", cambiar("cancelado", "¿Cancelar esta operación?")));
+    }
+  }
+  if (r.status !== "programado") {
+    cell.append(accionBtn("Ver ruta", "btn-ghost", () => handlers.onRoute?.(r)));
+  }
+  return cell;
+}
+
+// Devuelve las filas cargadas (para que app.js sepa si hay operaciones en ruta)
+export async function loadOps(role, handlers = {}) {
   $("ops-error").hidden = true;
   $("ops-title").textContent = role === "analista" ? "Operaciones (todas)" : "Mis operaciones";
   const tbody = $("ops-table").querySelector("tbody");
   try {
     const rows = await api.despachos(50);
+    const recargar = async () => handlers.onChanged?.(); // app.js vuelve a cargar la tabla
     $("ops-empty").hidden = rows.length > 0;
     tbody.replaceChildren(
       ...rows.map((r) => {
@@ -99,17 +148,20 @@ export async function loadOps(role) {
           td(zoneLabel(r.origin_zone)),
           td(zoneLabel(r.dest_zone)),
           td(r.vehicle_id),
-          td(r.status, `status status-${r.status}`),
+          td(r.status.replace("_", " "), `status status-${r.status}`),
           td(r.predicted_duration_min != null ? `${r.predicted_duration_min.toFixed(1)} min` : "—"),
-          td(r.created_by)
+          td(r.created_by),
+          celdaAcciones(r, role, handlers, recargar)
         );
         return tr;
       })
     );
+    return rows;
   } catch (ex) {
     if (ex.status === 401) throw ex;
     $("ops-error").textContent = ex.message;
     $("ops-error").hidden = false;
+    return [];
   }
 }
 

@@ -1,0 +1,109 @@
+openapi: 3.0.3
+info:
+  title: ml-service
+  version: 1.0.0
+  description: >
+    Servicio de predicción de duración de viaje (XGBoost). Contrato independiente
+    del openapi.yml de fleet-app. Sin zona horaria en `datetime` = hora local de
+    Nueva York; con zona (p. ej. Z) se convierte a Nueva York.
+servers:
+  - url: http://127.0.0.1:8001
+paths:
+  /health:
+    get:
+      summary: Estado del servicio
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, model_version]
+                properties:
+                  status: { type: string, example: ok }
+                  model_version: { type: string, example: v1 }
+  /predict:
+    post:
+      summary: Duración prevista de un viaje
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PredictRequest" }
+      responses:
+        "200":
+          description: Predicción
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [duration_min, model_version]
+                properties:
+                  duration_min: { type: number, minimum: 1, example: 41.37 }
+                  model_version: { type: string, example: v1 }
+        "422": { $ref: "#/components/responses/Error422" }
+  /predict/batch:
+    post:
+      summary: Predicción para varios viajes (p. ej. 24 horas)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [items]
+              additionalProperties: false
+              properties:
+                items:
+                  type: array
+                  minItems: 1
+                  maxItems: 48
+                  items: { $ref: "#/components/schemas/PredictRequest" }
+      responses:
+        "200":
+          description: Predicciones en el mismo orden que `items`
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [predictions, model_version]
+                properties:
+                  predictions:
+                    type: array
+                    items: { type: number, minimum: 1 }
+                  model_version: { type: string, example: v1 }
+        "422": { $ref: "#/components/responses/Error422" }
+components:
+  schemas:
+    PredictRequest:
+      type: object
+      additionalProperties: false
+      required: [origin_zone, dest_zone, distance_km, datetime]
+      properties:
+        origin_zone: { type: integer, example: 132 }
+        dest_zone: { type: integer, example: 233 }
+        distance_km: { type: number, exclusiveMinimum: 0, maximum: 150, example: 27.5 }
+        datetime: { type: string, format: date-time, example: "2024-01-20T13:00:00" }
+        temp_c: { type: number, default: 10.0 }
+        precip_mm: { type: number, minimum: 0, default: 0.0 }
+        wind_kmh: { type: number, minimum: 0, default: 10.0 }
+        humidity_pct: { type: number, minimum: 0, maximum: 100, default: 60.0 }
+  responses:
+    Error422:
+      description: Validación o zona no soportada
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [error]
+            properties:
+              error:
+                type: object
+                required: [code, message]
+                properties:
+                  code: { type: string, enum: [VALIDATION_ERROR, ZONE_NOT_SUPPORTED] }
+                  message: { type: string }
+                  details:
+                    type: array
+                    items: { type: object, additionalProperties: true }

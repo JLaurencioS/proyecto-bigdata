@@ -1,0 +1,151 @@
+{
+ "generated_at": "2026-11-29T19:48:04.022325+00:00",
+ "source": "trips_sample_joined.parquet",
+ "note": "Media por hora local de NY; valor por defecto, no es pron\u00f3stico.",
+ "by_hour": {
+  "0": {
+   "temp_c": 0.3,
+   "precip_mm": 0.31,
+   "wind_kmh": 13.81,
+   "humidity_pct": 77.95
+  },
+  "1": {
+   "temp_c": 0.37,
+   "precip_mm": 0.33,
+   "wind_kmh": 13.74,
+   "humidity_pct": 78.45
+  },
+  "2": {
+   "temp_c": 0.66,
+   "precip_mm": 0.57,
+   "wind_kmh": 14.64,
+   "humidity_pct": 78.97
+  },
+  "3": {
+   "temp_c": 0.61,
+   "precip_mm": 0.44,
+   "wind_kmh": 14.18,
+   "humidity_pct": 79.2
+  },
+  "4": {
+   "temp_c": 0.02,
+   "precip_mm": 0.28,
+   "wind_kmh": 13.31,
+   "humidity_pct": 81.61
+  },
+  "5": {
+   "temp_c": -0.48,
+   "precip_mm": 0.12,
+   "wind_kmh": 12.34,
+   "humidity_pct": 81.36
+  },
+  "6": {
+   "temp_c": -0.81,
+   "precip_mm": 0.09,
+   "wind_kmh": 11.24,
+   "humidity_pct": 80.87
+  },
+  "7": {
+   "temp_c": -0.86,
+   "precip_mm": 0.1,
+   "wind_kmh": 10.82,
+   "humidity_pct": 81.74
+  },
+  "8": {
+   "temp_c": -0.03,
+   "precip_mm": 0.1,
+   "wind_kmh": 10.88,
+   "humidity_pct": 77.69
+  },
+  "9": {
+   "temp_c": 1.12,
+   "precip_mm": 0.15,
+   "wind_kmh": 12.3,
+   "humidity_pct": 72.43
+  },
+  "10": {
+   "temp_c": 2.24,
+   "precip_mm": 0.12,
+   "wind_kmh": 13.53,
+   "humidity_pct": 67.91
+  },
+  "11": {
+   "temp_c": 3.07,
+   "precip_mm": 0.17,
+   "wind_kmh": 15.69,
+   "humidity_pct": 64.9
+  },
+  "12": {
+   "temp_c": 3.87,
+   "precip_mm": 0.12,
+   "wind_kmh": 16.36,
+   "humidity_pct": 61.61
+  },
+  "13": {
+   "temp_c": 4.06,
+   "precip_mm": 0.1,
+   "wind_kmh": 17.23,
+   "humidity_pct": 61.44
+  },
+  "14": {
+   "temp_c": 4.17,
+   "precip_mm": 0.11,
+   "wind_kmh": 17.51,
+   "humidity_pct": 58.98
+  },
+  "15": {
+   "temp_c": 4.0,
+   "precip_mm": 0.1,
+   "wind_kmh": 16.56,
+   "humidity_pct": 59.36
+  },
+  "16": {
+   "temp_c": 3.44,
+   "precip_mm": 0.09,
+   "wind_kmh": 15.21,
+   "humidity_pct": 60.81
+  },
+  "17": {
+   "temp_c": 2.38,
+   "precip_mm": 0.11,
+   "wind_kmh": 13.98,
+   "humidity_pct": 66.09
+  },
+  "18": {
+   "temp_c": 1.78,
+   "precip_mm": 0.22,
+   "wind_kmh": 13.93,
+   "humidity_pct": 69.12
+  },
+  "19": {
+   "temp_c": 1.21,
+   "precip_mm": 0.23,
+   "wind_kmh": 14.02,
+   "humidity_pct": 70.5
+  },
+  "20": {
+   "temp_c": 1.07,
+   "precip_mm": 0.23,
+   "wind_kmh": 14.35,
+   "humidity_pct": 71.32
+  },
+  "21": {
+   "temp_c": 0.77,
+   "precip_mm": 0.25,
+   "wind_kmh": 14.49,
+   "humidity_pct": 74.38
+  },
+  "22": {
+   "temp_c": 0.5,
+   "precip_mm": 0.28,
+   "wind_kmh": 14.8,
+   "humidity_pct": 76.37
+  },
+  "23": {
+   "temp_c": 0.15,
+   "precip_mm": 0.32,
+   "wind_kmh": 14.38,
+   "humidity_pct": 77.48
+  }
+ }
+}

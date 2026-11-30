@@ -14,9 +14,13 @@ let currentUser = null;
 let metricsById = new Map();
 let heatMode = "borough";
 let activeView = "mapa";
+let opsTimer = null; // refresco de la tabla mientras hay viajes en ruta
+let routeGroup = null, routeTimer = null, routeId = null, routeFitted = false; // ruta dibujada en el mapa
 
 // ---------- Vistas ----------
 function showLogin() {
+  stopOpsPolling();
+  clearRoute();
   $("app-view").hidden = true;
   $("login-view").hidden = false;
   $("password").value = "";
@@ -57,7 +61,8 @@ function setView(name) {
     b.classList.toggle("active", b.dataset.view === name)
   );
   if (name === "mapa" && map) setTimeout(() => map.invalidateSize(), 0);
-  if (name === "ops") guard(() => loadOps(currentUser.role));
+  if (name !== "ops") stopOpsPolling();
+  if (name === "ops") guard(refreshOps);
   if (name === "kpis") guard(loadKpis);
 }
 
@@ -224,6 +229,98 @@ function select(id, fit = false) {
   info.hidden = false;
 }
 
+// ---------- Operaciones: recarga y seguimiento ----------
+function stopOpsPolling() {
+  clearTimeout(opsTimer);
+  opsTimer = null;
+}
+
+async function refreshOps() {
+  stopOpsPolling();
+  const rows = await loadOps(currentUser.role, {
+    onRoute: (d) => guard(() => showRoute(d)),
+    onChanged: () => guard(refreshOps),
+    onSessionExpired: showLogin,
+  });
+  // Mientras haya viajes en ruta, la tabla se refresca sola cada 2 s (pasan a "completado" al llegar)
+  if (activeView === "ops" && rows.some((r) => r.status === "en_ruta")) {
+    opsTimer = setTimeout(() => guard(refreshOps), 2000);
+  }
+}
+
+// ---------- Ruta recorrida por una operación ----------
+const zoneName = (id) => features.find((f) => f.properties.zone_id === id)?.properties.zone ?? `Zona ${id}`;
+const STATUS_TEXT = { programado: "programado", en_ruta: "en ruta", completado: "completado", cancelado: "cancelado" };
+
+function clearRoute() {
+  clearTimeout(routeTimer);
+  routeTimer = null;
+  routeId = null;
+  routeFitted = false;
+  routeGroup?.remove();
+  routeGroup = null;
+  $("route-info").hidden = true;
+}
+
+async function showRoute(d) {
+  clearRoute();
+  routeId = d.id;
+  setView("mapa");
+  await drawRoute();
+}
+
+// Dibuja (o redibuja) la ruta. Mientras la operación está en ruta se vuelve a pedir cada 1.5 s.
+async function drawRoute() {
+  const id = routeId;
+  if (!id) return;
+
+  let r;
+  try {
+    r = await api.ruta(id);
+  } catch (err) {
+    if (err.status === 401) throw err;
+    $("route-title").textContent = "No se pudo cargar la ruta";
+    $("route-detail").textContent = err.message;
+    $("route-info").hidden = false;
+    return;
+  }
+  if (routeId !== id) return; // la cerraron o abrieron otra mientras esperábamos
+
+  const d = r.despacho;
+  const pts = r.points.map((p) => [p.lat, p.lon]);
+
+  routeGroup?.remove();
+  routeGroup = L.layerGroup().addTo(map);
+  if (pts.length) {
+    L.polyline(pts, { color: "#f59e0b", weight: 5, opacity: 0.9 }).addTo(routeGroup);
+    L.circleMarker(pts[0], { radius: 7, color: "#fff", weight: 2, fillColor: "#16a34a", fillOpacity: 1 })
+      .bindTooltip(`Origen: ${zoneName(d.origin_zone)}`)
+      .addTo(routeGroup);
+    if (pts.length > 1 || d.status === "en_ruta") {
+      const fin = d.status === "en_ruta" ? `${d.vehicle_id} (posición actual)`
+        : d.status === "completado" ? `Destino: ${zoneName(d.dest_zone)}`
+        : "Última posición registrada";
+      L.circleMarker(pts[pts.length - 1], {
+        radius: 8, color: "#fff", weight: 2,
+        fillColor: d.status === "en_ruta" ? "#2563eb" : "#dc2626", fillOpacity: 1,
+      }).bindTooltip(fin).addTo(routeGroup);
+    }
+    if (!routeFitted) {
+      map.invalidateSize();
+      map.fitBounds(L.latLngBounds(pts), { padding: [60, 60], maxZoom: 14 });
+      routeFitted = true;
+    }
+  }
+
+  $("route-title").textContent = `${d.vehicle_id} · ${zoneName(d.origin_zone)} → ${zoneName(d.dest_zone)}`;
+  $("route-detail").textContent =
+    `${STATUS_TEXT[d.status] ?? d.status} · ` +
+    (pts.length ? `${pts.length} de ${r.expected_points} puntos registrados` : "aún sin posiciones registradas");
+  $("route-info").hidden = false;
+
+  if (d.status === "en_ruta") routeTimer = setTimeout(() => guard(drawRoute), 1500);
+}
+
 // ---------- Eventos ----------
 $("login-form").addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -250,6 +347,8 @@ $("login-form").addEventListener("submit", async (e) => {
 
 $("logout-btn").addEventListener("click", async () => {
   try { await api.logout(); } catch { /* sesión ya caducada */ }
+  stopOpsPolling();
+  clearRoute();
   selectedId = null;
   $("zone-info").hidden = true;
 
@@ -260,6 +359,8 @@ $("logout-btn").addEventListener("click", async () => {
 
   showLogin();
 });
+
+$("route-close").addEventListener("click", clearRoute);
 
 $("search").addEventListener("input", render);
 $("borough-filter").addEventListener("change", render);
@@ -275,7 +376,7 @@ $("heat-mode").addEventListener("change", (e) => {
 });
 
 bindDespachoForm(() => {
-  if (activeView === "ops") guard(() => loadOps(currentUser.role));
+  if (activeView === "ops") guard(refreshOps);
 });
 
 // ---------- Arranque: ¿ya hay sesión? ----------

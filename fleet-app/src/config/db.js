@@ -26,6 +26,8 @@ async function ensureIndexes(database) {
   await zonas.createIndex({ geometry: "2dsphere" });
   
   await database.collection("despachos").createIndex({ created_by: 1, created_at: -1 });
+    // Posiciones de la ruta de cada despacho (un punto por seq, sin duplicados)
+  await database.collection("posiciones").createIndex({ despacho_id: 1, seq: 1 }, { unique: true });
   await database.collection("metricas_zona_hora").createIndex({ zone_id: 1, hour: 1 });
 }
 

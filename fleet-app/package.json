@@ -8,7 +8,9 @@
     "dev": "nodemon src/server.js",
     "seed": "node src/scripts/seed.js",
     "db:ping": "node src/scripts/ping-mongo.js",
-    "load:zonas": "node src/scripts/load-zonas.js"
+    "load:zonas": "node src/scripts/load-zonas.js",
+    "build:distancias": "node src/scripts/build-distancias.js",
+    "test": "node --test test/prediccion.test.js test/ruta.test.js test/calles.test.js"
   },
   "keywords": [],
   "author": "",

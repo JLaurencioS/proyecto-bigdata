@@ -65,6 +65,11 @@
         <section class="map-wrap">
           <div id="map" aria-label="Mapa de zonas"></div>
           <div id="zone-info" class="zone-info" hidden></div>
+          <div id="route-info" class="route-info" hidden>
+            <h3 id="route-title"></h3>
+            <p id="route-detail" class="muted"></p>
+            <button id="route-close" type="button" class="btn btn-ghost">Quitar ruta</button>
+          </div>
         </section>
       </div>
 
@@ -93,7 +98,7 @@
               <thead>
                 <tr>
                   <th>Salida</th><th>Origen</th><th>Destino</th><th>Vehículo</th>
-                  <th>Estado</th><th>Duración est.</th><th>Registró</th>
+                  <th>Estado</th><th>Duración est.</th><th>Registró</th><th>Acciones</th>
                 </tr>
               </thead>
               <tbody></tbody>

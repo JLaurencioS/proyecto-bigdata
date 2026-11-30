@@ -182,6 +182,81 @@ paths:
         "403":
           $ref: "#/components/responses/Forbidden"
 
+  /api/despachos/{id}/estado:
+    patch:
+      tags: [Despachos]
+      summary: Cambiar el estado de una operación (solo despachador, solo las suyas)
+      operationId: updateDespachoEstado
+      description: |
+        Transiciones permitidas: `programado` → `en_ruta` | `cancelado`; `en_ruta` → `completado` | `cancelado`.
+        Al pasar a `en_ruta` arranca el simulador, que va guardando las posiciones de la ruta y
+        completa la operación al llegar al destino.
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: "#/components/parameters/DespachoId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EstadoUpdate"
+      responses:
+        "200":
+          description: Operación actualizada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Despacho"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: La transición no está permitida desde el estado actual
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: { code: INVALID_TRANSITION, message: 'No se puede pasar de "completado" a "en_ruta"' }
+        "503":
+          description: No se pudo iniciar el seguimiento (zonas sin cargar)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /api/despachos/{id}/ruta:
+    get:
+      tags: [Despachos]
+      summary: Posiciones registradas de una operación (la ruta recorrida)
+      operationId: getDespachoRuta
+      description: |
+        Devuelve los puntos guardados hasta ahora, en orden. Mientras la operación está `en_ruta`
+        la lista crece; con `completado` está completa. El despachador solo ve las suyas.
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: "#/components/parameters/DespachoId"
+      responses:
+        "200":
+          description: Operación y su ruta
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ruta"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
   /api/kpis:
     get:
       tags: [Analítica]
@@ -223,6 +298,15 @@ paths:
           $ref: "#/components/responses/Forbidden"
 
 components:
+  parameters:
+    DespachoId:
+      in: path
+      name: id
+      required: true
+      schema:
+        type: string
+        pattern: "^[a-f0-9]{24}$"
+
   securitySchemes:
     sessionCookie:
       type: apiKey
@@ -355,13 +439,53 @@ components:
         predicted_duration_min:
           type: number
           nullable: true
-          description: Se llena cuando exista el ml-service
+          description: >
+            Duración prevista (min) a la hora de salida pedida, calculada por el ml-service.
+            null si el ml-service no respondió (caído, timeout de 2 s) o la zona no es soportada.
         recommended_departure:
           type: string
           format: date-time
           nullable: true
+          description: >
+            Mejor hora de salida (menor duración prevista) dentro de la ventana de salida (12 h por defecto, RECOMMEND_WINDOW_HOURS).
+            null en los mismos casos que predicted_duration_min.
+        started_at: { type: string, format: date-time, nullable: true }
+        completed_at: { type: string, format: date-time, nullable: true }
+        cancelled_at: { type: string, format: date-time, nullable: true }
         created_by: { type: string }
         created_at: { type: string, format: date-time }
+
+    EstadoUpdate:
+      type: object
+      required: [status]
+      additionalProperties: false
+      properties:
+        status:
+          type: string
+          enum: [en_ruta, completado, cancelado]
+
+    Posicion:
+      type: object
+      required: [seq, lat, lon, ts]
+      properties:
+        seq: { type: integer, minimum: 0 }
+        lat: { type: number }
+        lon: { type: number }
+        ts: { type: string, format: date-time }
+
+    Ruta:
+      type: object
+      required: [despacho, points, expected_points]
+      properties:
+        despacho:
+          $ref: "#/components/schemas/Despacho"
+        expected_points:
+          type: integer
+          description: Puntos que tendrá la ruta completa (para mostrar el avance).
+        points:
+          type: array
+          items:
+            $ref: "#/components/schemas/Posicion"
 
     Kpis:
       type: object
@@ -423,6 +547,15 @@ components:
           schema:
             $ref: "#/components/schemas/Error"
     
+    NotFound:
+      description: La operación no existe (o no es tuya)
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            error: { code: NOT_FOUND, message: Operación no encontrada }
+
     Forbidden:
       description: El rol no tiene permiso para esta acción
       content:

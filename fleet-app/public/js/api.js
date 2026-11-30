@@ -29,6 +29,8 @@ export const api = {
   zonas: () => request("GET", "/api/zonas"),
   despachos: (limit = 20) => request("GET", `/api/despachos?limit=${limit}`),
   crearDespacho: (body) => request("POST", "/api/despachos", body),
+  cambiarEstado: (id, status) => request("PATCH", `/api/despachos/${id}/estado`, { status }),
+  ruta: (id) => request("GET", `/api/despachos/${id}/ruta`),
   kpis: () => request("GET", "/api/kpis"),
   zonasMetricas: () => request("GET", "/api/zonas/metricas"),
 };
